@@ -2,6 +2,9 @@ import { defineConfig, devices } from '@playwright/test';
 // Loading this file stops the run if an address is not local.
 import { appUrl } from './support/safety';
 
+// API tests don't use a browser, so they run once and not once per browser.
+const apiTests = '**/tests/api/**';
+
 /**
  * Read environment variables from file.
  * https://github.com/motdotla/dotenv
@@ -15,6 +18,8 @@ import { appUrl } from './support/safety';
  */
 export default defineConfig({
   testDir: './tests',
+  /* Start the fake email server before the tests and stop it after them */
+  globalSetup: './support/fakes/email-server.ts',
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
@@ -34,20 +39,28 @@ export default defineConfig({
     trace: 'on-first-retry',
   },
 
-  /* Configure projects for major browsers */
+  /* One project for API tests, then one for each major browser */
   projects: [
     {
+      name: 'api',
+      testMatch: apiTests,
+    },
+
+    {
       name: 'chromium',
+      testIgnore: apiTests,
       use: { ...devices['Desktop Chrome'] },
     },
 
     {
       name: 'firefox',
+      testIgnore: apiTests,
       use: { ...devices['Desktop Firefox'] },
     },
 
     {
       name: 'webkit',
+      testIgnore: apiTests,
       use: { ...devices['Desktop Safari'] },
     },
 
